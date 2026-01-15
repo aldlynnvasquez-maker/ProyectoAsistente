@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Asistente Virtual</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- ✨ Estilos específicos para el ROBOT flotante (sin tocar tu CSS principal) -->
+    <style>
+        .robot-fab {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 120px;            /* Tamaño elegido: 120px */
+            height: auto;
+            z-index: 10000;          /* Siempre encima */
+            transition: transform 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
+            filter: drop-shadow(0 6px 14px rgba(0,0,0,0.25));
+            user-select: none;
+        }
+        /* Glow futurista + leve zoom al hover (decorativo, no clickeable) */
+        .robot-fab:hover {
+            transform: translateY(-2px) scale(1.04);
+            filter:
+                drop-shadow(0 0 10px rgba(0, 153, 255, 0.55))
+                drop-shadow(0 0 16px rgba(0, 153, 255, 0.35));
+        }
+        /* En móviles, un poco más discreto para no tapar UI */
+        @media (max-width: 480px) {
+            .robot-fab { right: 16px; bottom: 16px; width: 96px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+
+        <!-- =========================================================
+             HEADER
+        ========================================================== -->
+        <header class="header">
+            <h1>🤖 Mi Asistente Virtual</h1>
+            <!-- (La imagen del header se mantiene opcional; el robot flotante va aparte) -->
+            <!-- <img src="{{ url_for('static', filename='img/robot.png') }}" alt="Robot IA" class="robot-img"> -->
+        </header>
+
+        <!-- =========================================================
+             BARRA DE ENTRADA (input + micrófono + agregar)
+        ========================================================== -->
+        <section class="input-section">
+            <form id="reminder-form" action="/add" method="POST" autocomplete="off">
+                <input
+                    type="text"
+                    name="command"
+                    id="command"
+                    placeholder="Escribe un recordatorio... Ejemplo: Recuérdame pagar la luz mañana a las 9 am"
+                >
+                <button type="button" id="voice-btn" class="voice-btn" aria-label="Dictar por voz">🎙️</button>
+                <button type="submit" class="add-btn">Agregar</button>
+            </form>
+        </section>
+
+        <!-- =========================================================
+             NOTIFICACIONES TOAST
+        ========================================================== -->
+        <div id="notification-area"></div>
+
+        <!-- =========================================================
+             POPUP: RECORDATORIO (cuando vence)
+        ========================================================== -->
+        <div id="reminder-popup" class="popup hidden" role="dialog" aria-modal="true" aria-labelledby="reminderTitle">
+            <div class="popup-content">
+                <h3 id="reminderTitle">🔔 Recordatorio</h3>
+                <p id="popup-text"></p>
+                <button id="popup-close">Cerrar</button>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             POPUP: AMBIGÜEDAD AM/PM
+        ========================================================== -->
+        <div id="clarify-popup" class="popup hidden" role="dialog" aria-modal="true" aria-labelledby="clarifyTitle">
+            <div class="popup-content">
+                <h3 id="clarifyTitle">⏰ Hora ambigua</h3>
+                <p>¿Es por la mañana o por la noche?</p>
+                <div class="clarify-buttons">
+                    <button id="clarify-am">🌅 Mañana (AM)</button>
+                    <button id="clarify-pm">🌙 Noche (PM)</button>
+                    <button id="clarify-cancel" class="cancel">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             SECCIONES: PENDIENTES (izq) / VENCIDOS (der)
+        ========================================================== -->
+        <section class="reminders-container">
+
+            <!-- PENDIENTES -->
+            <div class="reminder-column">
+                <h2>📅 Pendientes</h2>
+                {% if pendientes %}
+                    {% for r in pendientes %}
+                        <div class="reminder-card pendiente">
+                            <p class="title">{{ r['title'] }}</p>
+                            <small>⏰ {{ r['due_at'] }}</small>
+                            <button class="delete-btn" data-id="{{ r['id'] }}" aria-label="Eliminar">🗑️</button>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="empty">No hay recordatorios pendientes.</p>
+                {% endif %}
+            </div>
+
+            <!-- VENCIDOS -->
+            <div class="reminder-column">
+                <h2>⚠️ Vencidos</h2>
+                {% if vencidos %}
+                    {% for r in vencidos %}
+                        <div class="reminder-card vencido">
+                            <p class="title">{{ r['title'] }}</p>
+                            <small>⏰ {{ r['due_at'] }}</small>
+                            <button class="delete-btn" data-id="{{ r['id'] }}" aria-label="Eliminar">🗑️</button>
+                        </div>
+                    {% endfor %}
+                    <!-- Botón para limpiar todo el historial de vencidos -->
+                    <button id="clear-vencidos-btn" class="clear-btn">🗑️ Limpiar vencidos</button>
+                {% else %}
+                    <p class="empty">No hay recordatorios vencidos.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <!-- =========================================================
+         AUDIO: Sonido tipo WhatsApp para el popup de recordatorio
+    ========================================================== -->
+    <audio id="notif-audio" src="{{ url_for('static', filename='audio/notify.mp3') }}" preload="auto"></audio>
+
+    <!-- =========================================================
+         ROBOT FLOTANTE (decorativo, con glow en hover)
+    ========================================================== -->
+    <img
+        src="{{ url_for('static', filename='img/robot.jpg') }}"
+        alt="Asistente IA"
+        class="robot-fab"
+        aria-hidden="true"
+        draggable="false"
+    >
+
+    <!-- =========================================================
+         JS principal
+    ========================================================== -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
+
